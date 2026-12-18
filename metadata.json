@@ -1,0 +1,6 @@
+{
+  "name": "BRAIN Studio Control Center",
+  "description": "لوحة التحكم الموحدة لإدارة مشروع BRAIN Studio — المهام، السبرنتات، خارطة الطريق، الملفات، الوكلاء، الاختبارات، والمزامنة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

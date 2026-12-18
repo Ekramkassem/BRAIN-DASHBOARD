@@ -1,0 +1,492 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBoundedString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isBoundedNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isBoundedList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'language', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'language', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && isBoundedNonEmptyString(data.displayName, 120)
+        && (!('photoURL' in data) || isBoundedString(data.photoURL, 512))
+        && (data.language in ['ar', 'en'])
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'updatedAt'])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && isBoundedNonEmptyString(data.email, 254)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTask(data, userId, taskId) {
+      return data.keys().hasAll(['id', 'ownerId', 'title', 'descriptionAr', 'status', 'priority', 'sprintId', 'verificationStatus', 'isDeleted', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'title', 'titleEn', 'descriptionAr', 'technicalDetails',
+          'status', 'priority', 'sprintId', 'assignedAgentId', 'dueDate', 'nextAction',
+          'completionEvidence', 'sourceOfInfo', 'verificationStatus', 'estimatedHours',
+          'actualHours', 'isDeleted', 'relatedFiles', 'dependencies', 'labels',
+          'acceptanceCriteria', 'subtasks', 'comments', 'createdAt', 'updatedAt'
+        ])
+        && data.id == taskId
+        && data.ownerId == userId
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && isBoundedNonEmptyString(data.title, 200)
+        && (!('titleEn' in data) || isBoundedString(data.titleEn, 200))
+        && isBoundedString(data.descriptionAr, 2000)
+        && (!('technicalDetails' in data) || isBoundedString(data.technicalDetails, 4000))
+        && (data.status in ['backlog', 'todo', 'in_progress', 'review', 'done', 'blocked'])
+        && (data.priority in ['critical', 'high', 'medium', 'low'])
+        && isValidId(data.sprintId)
+        && (!('assignedAgentId' in data) || isBoundedString(data.assignedAgentId, 128))
+        && (!('dueDate' in data) || isBoundedString(data.dueDate, 64))
+        && (!('nextAction' in data) || isBoundedString(data.nextAction, 500))
+        && (!('completionEvidence' in data) || isBoundedString(data.completionEvidence, 1000))
+        && (!('sourceOfInfo' in data) || isBoundedString(data.sourceOfInfo, 300))
+        && (data.verificationStatus in ['verified', 'historical', 'needs_verification', 'manual', 'discovered'])
+        && (!('estimatedHours' in data) || data.estimatedHours is number)
+        && (!('actualHours' in data) || data.actualHours is number)
+        && data.isDeleted is bool
+        && (!('relatedFiles' in data) || isBoundedStringList(data.relatedFiles, 20))
+        && (!('dependencies' in data) || isBoundedStringList(data.dependencies, 20))
+        && (!('labels' in data) || isBoundedStringList(data.labels, 15))
+        && (!('acceptanceCriteria' in data) || isBoundedStringList(data.acceptanceCriteria, 20))
+        && (!('subtasks' in data) || isBoundedList(data.subtasks, 30))
+        && (!('comments' in data) || isBoundedList(data.comments, 50))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSprint(data, userId, sprintId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'goalAr', 'status', 'startDate', 'endDate', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'goalAr', 'goalEn', 'status', 'startDate', 'endDate', 'createdAt', 'updatedAt'])
+        && data.id == sprintId
+        && data.ownerId == userId
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && isBoundedNonEmptyString(data.name, 120)
+        && isBoundedString(data.goalAr, 1000)
+        && (!('goalEn' in data) || isBoundedString(data.goalEn, 1000))
+        && (data.status in ['planned', 'active', 'completed'])
+        && isBoundedString(data.startDate, 64)
+        && isBoundedString(data.endDate, 64)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPhase(data, userId, phaseId) {
+      return data.keys().hasAll(['id', 'ownerId', 'code', 'titleAr', 'status', 'order', 'milestones', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'code', 'titleAr', 'titleEn', 'descriptionAr', 'status', 'order', 'milestones', 'createdAt', 'updatedAt'])
+        && data.id == phaseId
+        && data.ownerId == userId
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && isBoundedNonEmptyString(data.code, 32)
+        && isBoundedNonEmptyString(data.titleAr, 200)
+        && (!('titleEn' in data) || isBoundedString(data.titleEn, 200))
+        && (!('descriptionAr' in data) || isBoundedString(data.descriptionAr, 2000))
+        && (data.status in ['completed', 'in_progress', 'next', 'planned'])
+        && data.order is number
+        && isBoundedList(data.milestones, 30)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFile(data, userId, fileId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'relativePath', 'fullPath', 'fileType', 'verificationState', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'relativePath', 'fullPath', 'folder', 'fileType', 'descriptionAr', 'verificationState', 'gitStatus', 'lastModified', 'lastScanned', 'relatedTaskIds', 'createdAt', 'updatedAt'])
+        && data.id == fileId
+        && data.ownerId == userId
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && isBoundedNonEmptyString(data.name, 200)
+        && isBoundedNonEmptyString(data.relativePath, 400)
+        && isBoundedNonEmptyString(data.fullPath, 600)
+        && (!('folder' in data) || isBoundedString(data.folder, 300))
+        && isBoundedNonEmptyString(data.fileType, 32)
+        && (!('descriptionAr' in data) || isBoundedString(data.descriptionAr, 1000))
+        && (data.verificationState in ['seeded_reference', 'candidate_unverified', 'verified_by_gateway', 'missing'])
+        && (!('gitStatus' in data) || isBoundedString(data.gitStatus, 64))
+        && (!('lastModified' in data) || isBoundedString(data.lastModified, 64))
+        && (!('lastScanned' in data) || isBoundedString(data.lastScanned, 64))
+        && (!('relatedTaskIds' in data) || isBoundedStringList(data.relatedTaskIds, 20))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAgent(data, userId, agentId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'provider', 'connectionStatus', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'roleAr', 'roleEn', 'provider', 'connectionStatus', 'currentTaskId', 'assignedSprintId', 'lastActivity', 'lastResponse', 'reviewStatus', 'history', 'createdAt', 'updatedAt'])
+        && data.id == agentId
+        && data.ownerId == userId
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && isBoundedNonEmptyString(data.name, 120)
+        && (!('roleAr' in data) || isBoundedString(data.roleAr, 200))
+        && (!('roleEn' in data) || isBoundedString(data.roleEn, 200))
+        && isBoundedNonEmptyString(data.provider, 120)
+        && (data.connectionStatus in ['unverified', 'connected', 'offline'])
+        && (!('currentTaskId' in data) || isBoundedString(data.currentTaskId, 128))
+        && (!('assignedSprintId' in data) || isBoundedString(data.assignedSprintId, 128))
+        && (!('lastActivity' in data) || isBoundedString(data.lastActivity, 64))
+        && (!('lastResponse' in data) || isBoundedString(data.lastResponse, 2000))
+        && (!('reviewStatus' in data) || isBoundedString(data.reviewStatus, 64))
+        && (!('history' in data) || isBoundedList(data.history, 50))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTestRun(data, userId, testId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'component', 'category', 'status', 'isHistorical', 'passedCount', 'failedCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'component', 'category', 'status', 'isHistorical', 'lastExecution', 'durationMs', 'passedCount', 'failedCount', 'evidencePath', 'gitCommit', 'agentId', 'notes', 'createdAt', 'updatedAt'])
+        && data.id == testId
+        && data.ownerId == userId
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && isBoundedNonEmptyString(data.name, 200)
+        && isBoundedNonEmptyString(data.component, 120)
+        && (data.category in ['regression', 'build', 'performance', 'indicator', 'backtest'])
+        && (data.status in ['passed', 'failed', 'running', 'not_run', 'needs_review'])
+        && data.isHistorical is bool
+        && (!('lastExecution' in data) || isBoundedString(data.lastExecution, 64))
+        && (!('durationMs' in data) || data.durationMs is number)
+        && data.passedCount is number
+        && data.failedCount is number
+        && (!('evidencePath' in data) || isBoundedString(data.evidencePath, 400))
+        && (!('gitCommit' in data) || isBoundedString(data.gitCommit, 64))
+        && (!('agentId' in data) || isBoundedString(data.agentId, 128))
+        && (!('notes' in data) || isBoundedString(data.notes, 2000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDecision(data, userId, decisionId) {
+      return data.keys().hasAll(['id', 'ownerId', 'title', 'date', 'context', 'finalDecision', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'title', 'date', 'context', 'finalDecision', 'reason', 'impact', 'status', 'relatedTaskIds', 'relatedFiles', 'createdAt', 'updatedAt'])
+        && data.id == decisionId
+        && data.ownerId == userId
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && isBoundedNonEmptyString(data.title, 200)
+        && isBoundedNonEmptyString(data.date, 64)
+        && isBoundedString(data.context, 2000)
+        && isBoundedString(data.finalDecision, 2000)
+        && (!('reason' in data) || isBoundedString(data.reason, 2000))
+        && (!('impact' in data) || isBoundedString(data.impact, 1500))
+        && (data.status in ['active', 'historical', 'needs_review', 'superseded'])
+        && (!('relatedTaskIds' in data) || isBoundedStringList(data.relatedTaskIds, 20))
+        && (!('relatedFiles' in data) || isBoundedStringList(data.relatedFiles, 20))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivity(data, userId, activityId) {
+      return data.keys().hasAll(['id', 'ownerId', 'eventType', 'titleAr', 'source', 'timestamp', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'eventType', 'titleAr', 'titleEn', 'source', 'agentId', 'timestamp', 'verificationState', 'createdAt'])
+        && data.id == activityId
+        && data.ownerId == userId
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && isBoundedNonEmptyString(data.eventType, 48)
+        && isBoundedNonEmptyString(data.titleAr, 300)
+        && (!('titleEn' in data) || isBoundedString(data.titleEn, 300))
+        && isBoundedNonEmptyString(data.source, 120)
+        && (!('agentId' in data) || isBoundedString(data.agentId, 128))
+        && isBoundedNonEmptyString(data.timestamp, 64)
+        && (!('verificationState' in data) || isBoundedString(data.verificationState, 32))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSharedBoard(data, boardId) {
+      return data.keys().hasAll(['id', 'ownerId', 'title', 'shareEnabled', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'title', 'shareEnabled', 'createdAt', 'updatedAt'])
+        && data.id == boardId
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && isBoundedNonEmptyString(data.title, 200)
+        && data.shareEnabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSharedBoardTask(data, boardId, taskId) {
+      return data.keys().hasAll(['id', 'boardId', 'ownerId', 'title', 'status', 'priority', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'boardId', 'ownerId', 'title', 'status', 'priority', 'assignee', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.id == taskId
+        && data.boardId == boardId
+        && isValidId(data.id)
+        && isValidId(data.boardId)
+        && isValidId(data.ownerId)
+        && isBoundedNonEmptyString(data.title, 200)
+        && (data.status in ['todo', 'in_progress', 'done'])
+        && (data.priority in ['critical', 'high', 'medium', 'low'])
+        && (!('assignee' in data) || isBoundedString(data.assignee, 120))
+        && (!('updatedBy' in data) || isBoundedString(data.updatedBy, 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'language', 'updatedAt']);
+      allow delete: if false;
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+        allow list: if false;
+        allow create: if isValidId(userId) && isValidId(docId) && isOwner(userId)
+          && isValidUserPrivate(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(docId) && isOwner(userId)
+          && isValidUserPrivate(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      match /tasks/{taskId} {
+        allow get: if isValidId(userId) && isValidId(taskId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(taskId) && isOwner(userId)
+          && isValidTask(incoming(), userId, taskId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(taskId) && isOwner(userId)
+          && isValidTask(incoming(), userId, taskId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'titleEn', 'descriptionAr', 'technicalDetails', 'status', 'priority',
+            'sprintId', 'assignedAgentId', 'dueDate', 'nextAction', 'completionEvidence',
+            'sourceOfInfo', 'verificationStatus', 'estimatedHours', 'actualHours',
+            'isDeleted', 'relatedFiles', 'dependencies', 'labels', 'acceptanceCriteria',
+            'subtasks', 'comments', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(taskId) && isOwner(userId);
+      }
+
+      match /sprints/{sprintId} {
+        allow get: if isValidId(userId) && isValidId(sprintId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(sprintId) && isOwner(userId)
+          && isValidSprint(incoming(), userId, sprintId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(sprintId) && isOwner(userId)
+          && isValidSprint(incoming(), userId, sprintId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'goalAr', 'goalEn', 'status', 'startDate', 'endDate', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(sprintId) && isOwner(userId);
+      }
+
+      match /phases/{phaseId} {
+        allow get: if isValidId(userId) && isValidId(phaseId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(phaseId) && isOwner(userId)
+          && isValidPhase(incoming(), userId, phaseId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(phaseId) && isOwner(userId)
+          && isValidPhase(incoming(), userId, phaseId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['code', 'titleAr', 'titleEn', 'descriptionAr', 'status', 'order', 'milestones', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(phaseId) && isOwner(userId);
+      }
+
+      match /files/{fileId} {
+        allow get: if isValidId(userId) && isValidId(fileId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(fileId) && isOwner(userId)
+          && isValidFile(incoming(), userId, fileId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(fileId) && isOwner(userId)
+          && isValidFile(incoming(), userId, fileId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'relativePath', 'fullPath', 'folder', 'fileType', 'descriptionAr', 'verificationState', 'gitStatus', 'lastModified', 'lastScanned', 'relatedTaskIds', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(fileId) && isOwner(userId);
+      }
+
+      match /agents/{agentId} {
+        allow get: if isValidId(userId) && isValidId(agentId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(agentId) && isOwner(userId)
+          && isValidAgent(incoming(), userId, agentId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(agentId) && isOwner(userId)
+          && isValidAgent(incoming(), userId, agentId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'roleAr', 'roleEn', 'provider', 'connectionStatus', 'currentTaskId', 'assignedSprintId', 'lastActivity', 'lastResponse', 'reviewStatus', 'history', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(agentId) && isOwner(userId);
+      }
+
+      match /tests/{testId} {
+        allow get: if isValidId(userId) && isValidId(testId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(testId) && isOwner(userId)
+          && isValidTestRun(incoming(), userId, testId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(testId) && isOwner(userId)
+          && isValidTestRun(incoming(), userId, testId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'component', 'category', 'status', 'isHistorical', 'lastExecution', 'durationMs', 'passedCount', 'failedCount', 'evidencePath', 'gitCommit', 'agentId', 'notes', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(testId) && isOwner(userId);
+      }
+
+      match /decisions/{decisionId} {
+        allow get: if isValidId(userId) && isValidId(decisionId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(decisionId) && isOwner(userId)
+          && isValidDecision(incoming(), userId, decisionId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(decisionId) && isOwner(userId)
+          && isValidDecision(incoming(), userId, decisionId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'date', 'context', 'finalDecision', 'reason', 'impact', 'status', 'relatedTaskIds', 'relatedFiles', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(decisionId) && isOwner(userId);
+      }
+
+      match /activities/{activityId} {
+        allow get: if isValidId(userId) && isValidId(activityId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(activityId) && isOwner(userId)
+          && isValidActivity(incoming(), userId, activityId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(activityId) && isOwner(userId);
+      }
+    }
+
+    match /sharedBoards/{boardId} {
+      allow get: if isValidId(boardId) && isVerified() && (existing().ownerId == request.auth.uid || existing().shareEnabled == true);
+      allow list: if isVerified() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(boardId) && isVerified()
+        && isValidSharedBoard(incoming(), boardId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(boardId) && isVerified()
+        && existing().ownerId == request.auth.uid
+        && isValidSharedBoard(incoming(), boardId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'shareEnabled', 'updatedAt']);
+      allow delete: if isValidId(boardId) && isVerified() && existing().ownerId == request.auth.uid;
+
+      match /tasks/{taskId} {
+        function parentBoard() {
+          return get(/databases/$(database)/documents/sharedBoards/$(boardId)).data;
+        }
+        function canAccessBoard() {
+          return parentBoard().ownerId == request.auth.uid || parentBoard().shareEnabled == true;
+        }
+
+        allow get: if isValidId(boardId) && isValidId(taskId) && isVerified() && canAccessBoard();
+        allow list: if isValidId(boardId) && isVerified() && canAccessBoard();
+        allow create: if isValidId(boardId) && isValidId(taskId) && isVerified()
+          && isValidSharedBoardTask(incoming(), boardId, taskId)
+          && canAccessBoard()
+          && incoming().ownerId == parentBoard().ownerId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(boardId) && isValidId(taskId) && isVerified()
+          && isValidSharedBoardTask(incoming(), boardId, taskId)
+          && canAccessBoard()
+          && incoming().id == existing().id
+          && incoming().boardId == existing().boardId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (parentBoard().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'status', 'priority', 'assignee', 'updatedBy', 'updatedAt'])) ||
+            (parentBoard().shareEnabled == true && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedBy', 'updatedAt']))
+          );
+        allow delete: if isValidId(boardId) && isValidId(taskId) && isVerified() && parentBoard().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

@@ -1,0 +1,292 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Publicly visible workspace member profile without PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 512 },
+        "language": { "type": "string", "enum": ["ar", "en"], "maxLength": 8 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "language", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII document for user email and account metadata.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "TaskRecord": {
+      "title": "TaskRecord",
+      "description": "Structured BRAIN Studio task record synced to Firestore.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 200 },
+        "titleEn": { "type": "string", "maxLength": 200 },
+        "descriptionAr": { "type": "string", "maxLength": 2000 },
+        "technicalDetails": { "type": "string", "maxLength": 4000 },
+        "status": { "type": "string", "enum": ["backlog", "todo", "in_progress", "review", "done", "blocked"], "maxLength": 32 },
+        "priority": { "type": "string", "enum": ["critical", "high", "medium", "low"], "maxLength": 16 },
+        "sprintId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "assignedAgentId": { "type": "string", "maxLength": 128 },
+        "dueDate": { "type": "string", "maxLength": 64 },
+        "nextAction": { "type": "string", "maxLength": 500 },
+        "completionEvidence": { "type": "string", "maxLength": 1000 },
+        "sourceOfInfo": { "type": "string", "maxLength": 300 },
+        "verificationStatus": { "type": "string", "enum": ["verified", "historical", "needs_verification", "manual", "discovered"], "maxLength": 32 },
+        "estimatedHours": { "type": "number" },
+        "actualHours": { "type": "number" },
+        "isDeleted": { "type": "boolean" },
+        "relatedFiles": { "type": "array", "maxLength": 20 },
+        "dependencies": { "type": "array", "maxLength": 20 },
+        "labels": { "type": "array", "maxLength": 15 },
+        "acceptanceCriteria": { "type": "array", "maxLength": 20 },
+        "subtasks": { "type": "array", "maxLength": 30 },
+        "comments": { "type": "array", "maxLength": 50 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "descriptionAr", "status", "priority", "sprintId", "verificationStatus", "isDeleted", "createdAt", "updatedAt"]
+    },
+    "SprintRecord": {
+      "title": "SprintRecord",
+      "description": "Sprint cycle record for BRAIN Studio.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "goalAr": { "type": "string", "maxLength": 1000 },
+        "goalEn": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["planned", "active", "completed"], "maxLength": 24 },
+        "startDate": { "type": "string", "maxLength": 64 },
+        "endDate": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "goalAr", "status", "startDate", "endDate", "createdAt", "updatedAt"]
+    },
+    "RoadmapPhaseRecord": {
+      "title": "RoadmapPhaseRecord",
+      "description": "Project phase and milestones for BRAIN Studio.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "maxLength": 32 },
+        "titleAr": { "type": "string", "maxLength": 200 },
+        "titleEn": { "type": "string", "maxLength": 200 },
+        "descriptionAr": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["completed", "in_progress", "next", "planned"], "maxLength": 24 },
+        "order": { "type": "number" },
+        "milestones": { "type": "array", "maxLength": 30 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "code", "titleAr", "status", "order", "milestones", "createdAt", "updatedAt"]
+    },
+    "ProjectFileRecord": {
+      "title": "ProjectFileRecord",
+      "description": "Tracked file reference in Brain-Studio-Recovery.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 200 },
+        "relativePath": { "type": "string", "maxLength": 400 },
+        "fullPath": { "type": "string", "maxLength": 600 },
+        "folder": { "type": "string", "maxLength": 300 },
+        "fileType": { "type": "string", "maxLength": 32 },
+        "descriptionAr": { "type": "string", "maxLength": 1000 },
+        "verificationState": { "type": "string", "enum": ["seeded_reference", "candidate_unverified", "verified_by_gateway", "missing"], "maxLength": 32 },
+        "gitStatus": { "type": "string", "maxLength": 64 },
+        "lastModified": { "type": "string", "maxLength": 64 },
+        "lastScanned": { "type": "string", "maxLength": 64 },
+        "relatedTaskIds": { "type": "array", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "relativePath", "fullPath", "fileType", "verificationState", "createdAt", "updatedAt"]
+    },
+    "AgentRecord": {
+      "title": "AgentRecord",
+      "description": "AI agent configuration and manual execution log.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "roleAr": { "type": "string", "maxLength": 200 },
+        "roleEn": { "type": "string", "maxLength": 200 },
+        "provider": { "type": "string", "maxLength": 120 },
+        "connectionStatus": { "type": "string", "enum": ["unverified", "connected", "offline"], "maxLength": 24 },
+        "currentTaskId": { "type": "string", "maxLength": 128 },
+        "assignedSprintId": { "type": "string", "maxLength": 128 },
+        "lastActivity": { "type": "string", "maxLength": 64 },
+        "lastResponse": { "type": "string", "maxLength": 2000 },
+        "reviewStatus": { "type": "string", "maxLength": 64 },
+        "history": { "type": "array", "maxLength": 50 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "provider", "connectionStatus", "createdAt", "updatedAt"]
+    },
+    "TestRunRecord": {
+      "title": "TestRunRecord",
+      "description": "Test suite or benchmark run record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 200 },
+        "component": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "enum": ["regression", "build", "performance", "indicator", "backtest"], "maxLength": 32 },
+        "status": { "type": "string", "enum": ["passed", "failed", "running", "not_run", "needs_review"], "maxLength": 24 },
+        "isHistorical": { "type": "boolean" },
+        "lastExecution": { "type": "string", "maxLength": 64 },
+        "durationMs": { "type": "number" },
+        "passedCount": { "type": "number" },
+        "failedCount": { "type": "number" },
+        "evidencePath": { "type": "string", "maxLength": 400 },
+        "gitCommit": { "type": "string", "maxLength": 64 },
+        "agentId": { "type": "string", "maxLength": 128 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "component", "category", "status", "isHistorical", "passedCount", "failedCount", "createdAt", "updatedAt"]
+    },
+    "DecisionRecord": {
+      "title": "DecisionRecord",
+      "description": "Architectural or project decision log entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 200 },
+        "date": { "type": "string", "maxLength": 64 },
+        "context": { "type": "string", "maxLength": 2000 },
+        "finalDecision": { "type": "string", "maxLength": 2000 },
+        "reason": { "type": "string", "maxLength": 2000 },
+        "impact": { "type": "string", "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["active", "historical", "needs_review", "superseded"], "maxLength": 24 },
+        "relatedTaskIds": { "type": "array", "maxLength": 20 },
+        "relatedFiles": { "type": "array", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "date", "context", "finalDecision", "status", "createdAt", "updatedAt"]
+    },
+    "ActivityRecord": {
+      "title": "ActivityRecord",
+      "description": "Chronological project audit log entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventType": { "type": "string", "maxLength": 48 },
+        "titleAr": { "type": "string", "maxLength": 300 },
+        "titleEn": { "type": "string", "maxLength": 300 },
+        "source": { "type": "string", "maxLength": 120 },
+        "agentId": { "type": "string", "maxLength": 128 },
+        "timestamp": { "type": "string", "maxLength": 64 },
+        "verificationState": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "eventType", "titleAr", "source", "timestamp", "createdAt"]
+    },
+    "SharedBoard": {
+      "title": "SharedBoard",
+      "description": "Shareable lightweight collaborative board container.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 200 },
+        "shareEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "shareEnabled", "createdAt", "updatedAt"]
+    },
+    "SharedBoardTask": {
+      "title": "SharedBoardTask",
+      "description": "Task on a shareable collaborative board.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "boardId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["todo", "in_progress", "done"], "maxLength": 24 },
+        "priority": { "type": "string", "enum": ["critical", "high", "medium", "low"], "maxLength": 16 },
+        "assignee": { "type": "string", "maxLength": 120 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "boardId", "ownerId", "title", "status", "priority", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile document (no PII)."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated PII document for user email."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/TaskRecord" },
+      "description": "User-owned BRAIN Studio tasks."
+    },
+    "/users/{userId}/sprints/{sprintId}": {
+      "schema": { "$ref": "#/entities/SprintRecord" },
+      "description": "User-owned BRAIN Studio sprints."
+    },
+    "/users/{userId}/phases/{phaseId}": {
+      "schema": { "$ref": "#/entities/RoadmapPhaseRecord" },
+      "description": "User-owned BRAIN Studio roadmap phases."
+    },
+    "/users/{userId}/files/{fileId}": {
+      "schema": { "$ref": "#/entities/ProjectFileRecord" },
+      "description": "User-owned BRAIN Studio tracked file references."
+    },
+    "/users/{userId}/agents/{agentId}": {
+      "schema": { "$ref": "#/entities/AgentRecord" },
+      "description": "User-owned AI agent records."
+    },
+    "/users/{userId}/tests/{testId}": {
+      "schema": { "$ref": "#/entities/TestRunRecord" },
+      "description": "User-owned test run records."
+    },
+    "/users/{userId}/decisions/{decisionId}": {
+      "schema": { "$ref": "#/entities/DecisionRecord" },
+      "description": "User-owned architectural decisions."
+    },
+    "/users/{userId}/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/ActivityRecord" },
+      "description": "User-owned chronological activity logs."
+    },
+    "/sharedBoards/{boardId}": {
+      "schema": { "$ref": "#/entities/SharedBoard" },
+      "description": "Shareable collaborative board metadata."
+    },
+    "/sharedBoards/{boardId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/SharedBoardTask" },
+      "description": "Collaborative tasks under a shared board."
+    }
+  }
+}
