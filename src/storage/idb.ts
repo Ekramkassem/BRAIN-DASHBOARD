@@ -13,7 +13,7 @@ const PREF_KEYS = {
   autoSyncEnabled: 'bs_pref_auto_sync',
 } as const;
 
-export const DEFAULT_GATEWAY_URL = 'http://127.0.0.1:4190';
+export const DEFAULT_GATEWAY_URL = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname) && window.location.port === '4197' ? window.location.origin : 'http://127.0.0.1:4190';
 
 export function getSavedGatewayUrl(): string {
   try {
