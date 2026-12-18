@@ -17,9 +17,10 @@ export async function loadWindowsWorkspace(): Promise<ProjectData | null> {
     cache: 'no-store',
   });
   if (!response.ok) throw new Error(`Workspace load failed: HTTP ${response.status}`);
-  const payload = await response.json() as { ok?: boolean; data?: ProjectData };
-  if (payload.ok !== true || !payload.data || !Array.isArray(payload.data.tasks) ||
-      !Array.isArray(payload.data.sprints) || !Array.isArray(payload.data.phases)) {
+  const payload = await response.json() as { ok?: boolean; data?: ProjectData | null };
+  if (payload.ok !== true || payload.data == null) return null;
+  if (!Array.isArray(payload.data.tasks) || !Array.isArray(payload.data.sprints) ||
+      !Array.isArray(payload.data.phases)) {
     throw new Error('Workspace response has an invalid ProjectData shape');
   }
   return payload.data;
