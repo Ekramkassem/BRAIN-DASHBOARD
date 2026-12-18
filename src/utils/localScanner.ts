@@ -31,7 +31,7 @@ const TEXT_EXTENSIONS = new Set([
   'yaml',
 ]);
 const MAX_PREVIEW_BYTES = 16 * 1024;
-const MAX_SCANNED_NEW_FILES = 60;
+const MAX_SCANNED_NEW_FILES = 1500;
 
 export function parseGitHeadAndLog(headText?: string, logTail?: string): ParsedGitCheckpoint {
   const result: ParsedGitCheckpoint = {};
@@ -107,7 +107,7 @@ export function mergeScannedFilesIntoRegistry(
       };
     }
 
-    if (file.verificationState === 'seeded_reference' || file.verificationState === 'verified_by_gateway') {
+    if (scanSource === 'browser_picker' && (file.verificationState === 'seeded_reference' || file.verificationState === 'verified_by_gateway')) {
       missingSeededCount++;
       return {
         ...file,
