@@ -43,6 +43,7 @@ import {
   pushWorkspaceToFirestore,
 } from './firebase/sync';
 import { createHttpGatewayClient } from './integrations/windowsGateway';
+import { isWindowsWorkspaceEnabled, loadWindowsWorkspace, saveWindowsWorkspace } from './storage/windowsWorkspace';
 import {
   mergeScannedFilesIntoRegistry,
   scanViaDirectoryPicker,
@@ -159,20 +160,32 @@ function DashboardApp() {
     };
   }, []);
 
-  // Boot: load IndexedDB + test Firestore connection + listen to Auth
+  // Boot: Windows workspace is authoritative in the local WebView2 host;
+  // IndexedDB remains the browser fallback and an offline recovery mirror.
   useEffect(() => {
     let mounted = true;
-    loadProjectDataFromIDB().then((saved) => {
+    const load = async () => {
+      let saved: ProjectData | null = null;
+      if (isWindowsWorkspaceEnabled()) {
+        try {
+          saved = await loadWindowsWorkspace();
+        } catch (err) {
+          console.warn('Windows workspace unavailable; falling back to IndexedDB:', err);
+        }
+      }
+      if (!saved) saved = await loadProjectDataFromIDB();
       if (!mounted) return;
       if (saved) {
         setData(saved);
+        if (isWindowsWorkspaceEnabled()) void saveProjectDataToIDB(saved);
       } else {
         const seed = createInitialSeedData();
         setData(seed);
         void saveProjectDataToIDB(seed);
       }
       setLoadingStorage(false);
-    });
+    };
+    void load();
 
     void testConnection();
 
@@ -230,6 +243,19 @@ function DashboardApp() {
     [],
   );
 
+
+  // Persist the complete ProjectData snapshot to the local Windows workspace.
+  // Mutations still mirror to IndexedDB immediately; this debounced write makes
+  // the Windows service the durable source of truth when running in WebView2.
+  useEffect(() => {
+    if (loadingStorage || sharedBoardId || !isWindowsWorkspaceEnabled()) return;
+    const timer = window.setTimeout(() => {
+      void saveWindowsWorkspace(data).catch((err) => {
+        console.error('Windows workspace save failed:', err);
+      });
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [data, loadingStorage, sharedBoardId]);
 
   // Local-only background inventory refresh. Never claim test/agent execution from a scan.
   useEffect(() => {
