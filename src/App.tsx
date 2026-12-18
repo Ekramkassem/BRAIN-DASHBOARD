@@ -230,6 +230,49 @@ function DashboardApp() {
     [],
   );
 
+
+  // Local-only background inventory refresh. Never claim test/agent execution from a scan.
+  useEffect(() => {
+    if (loadingStorage || sharedBoardId || window.location.port !== '4197' ||
+        !['127.0.0.1', 'localhost'].includes(window.location.hostname)) return;
+    let stopped = false;
+    let busy = false;
+    const refresh = async () => {
+      if (busy || stopped || document.visibilityState === 'hidden') return;
+      busy = true;
+      try {
+        const client = createHttpGatewayClient(window.location.origin);
+        const health = await client.checkHealth();
+        if (stopped) return;
+        if (!health.reachable || !health.projectRoot) {
+          persistMutation(prev => prev.syncMeta.gatewayConnected ? {...prev, syncMeta: {...prev.syncMeta, gatewayConnected: false}} : prev);
+          return;
+        }
+        const [scan, git] = await Promise.all([client.scanner.scanRoot(health.projectRoot), client.git.getLatestCheckpoint(health.projectRoot)]);
+        if (stopped || !scan.verified) return;
+        const now = new Date().toISOString();
+        persistMutation(prev => {
+          const merged = mergeScannedFilesIntoRegistry(prev.files, scan.discoveredFiles.map(f => ({
+            relativePath: f.relativePath, name: f.name, sizeBytes: f.sizeBytes ?? 0,
+            lastModified: f.lastModified ?? now
+          })), health.projectRoot!, now, 'windows_gateway');
+          return {
+            ...prev, projectRoot: health.projectRoot!, files: merged.files,
+            syncMeta: {...prev.syncMeta, gatewayConnected: true, gatewayUrl: window.location.origin,
+              scanSource: 'windows_gateway', lastLocalScanAt: now,
+              lastGitCheckpoint: git.verified && git.commitHash ? {
+                label: git.commitMessage || git.branch || 'HEAD', commitHash: git.commitHash,
+                recordedAt: now, verificationStatus: 'verified'
+              } : prev.syncMeta.lastGitCheckpoint}
+          };
+        });
+      } finally { busy = false; }
+    };
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 60000);
+    return () => { stopped = true; window.clearInterval(timer); };
+  }, [loadingStorage, sharedBoardId, persistMutation]);
+
   // Automatic debounced Firestore sync when signed in, online, autoSyncEnabled, and syncQueue has pending items
   useEffect(() => {
     if (!user || !online || !autoSyncEnabled || data.syncQueue.length === 0 || syncing) {
