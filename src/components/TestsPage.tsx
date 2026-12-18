@@ -18,10 +18,10 @@ export function TestsPage({ lang, data, onAddTestRun, onUpdateTestRun }: TestsPa
   const [name, setName] = useState('');
   const [component, setComponent] = useState('app/chart.js');
   const [category, setCategory] = useState<TestCategory>('performance');
-  const [status, setStatus] = useState<TestStatus>('passed');
-  const [passedCount, setPassedCount] = useState('1');
+  const [status, setStatus] = useState<TestStatus>('needs_review');
+  const [passedCount, setPassedCount] = useState('0');
   const [failedCount, setFailedCount] = useState('0');
-  const [durationMs, setDurationMs] = useState('250');
+  const [durationMs, setDurationMs] = useState('');
   const [evidencePath, setEvidencePath] = useState('');
   const [gitCommit, setGitCommit] = useState('');
   const [notes, setNotes] = useState('');
@@ -41,7 +41,7 @@ export function TestsPage({ lang, data, onAddTestRun, onUpdateTestRun }: TestsPa
       name: name.trim(),
       component: component.trim() || 'BRAIN Studio',
       category,
-      lastExecution: new Date().toISOString(),
+      lastExecution: undefined,
       status,
       durationMs: Number(durationMs) || undefined,
       passedCount: Number(passedCount) || 0,
@@ -200,7 +200,7 @@ export function TestsPage({ lang, data, onAddTestRun, onUpdateTestRun }: TestsPa
                 onChange={(e) => setStatus(e.target.value as TestStatus)}
                 className="w-full px-2 py-2 rounded-xl border border-slate-200 text-xs bg-white"
               >
-                {(Object.keys(TEST_STATUS_LABELS) as TestStatus[]).map((s) => (
+                {(Object.keys(TEST_STATUS_LABELS) as TestStatus[]).filter((s) => s === 'not_run' || s === 'needs_review').map((s) => (
                   <option key={s} value={s}>
                     {TEST_STATUS_LABELS[s][lang]}
                   </option>
@@ -362,41 +362,7 @@ export function TestsPage({ lang, data, onAddTestRun, onUpdateTestRun }: TestsPa
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100/80">
-              <select
-                value={tr.status}
-                aria-label={`Update status for ${tr.name}`}
-                onChange={(e) =>
-                  onUpdateTestRun(tr.id, {
-                    status: e.target.value as TestStatus,
-                    lastExecution: new Date().toISOString(),
-                    isHistorical: false,
-                  })
-                }
-                className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700"
-              >
-                {(Object.keys(TEST_STATUS_LABELS) as TestStatus[]).map((st) => (
-                  <option key={st} value={st}>
-                    {TEST_STATUS_LABELS[st][lang]}
-                  </option>
-                ))}
-              </select>
-
-              {tr.isHistorical && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onUpdateTestRun(tr.id, {
-                      isHistorical: false,
-                      lastExecution: new Date().toISOString(),
-                    })
-                  }
-                  className="px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
-                >
-                  {t(lang, 'اعتماد كتشغيل حديث', 'Mark Freshly Verified')}
-                </button>
-              )}
-            </div>
+            <span className="text-[11px] text-slate-500">{t(lang, 'حالة الاختبار تتحدث من إيصالات التنفيذ الفعلية فقط', 'Test status updates from actual execution receipts only.')}</span>
           </div>
         ))}
       </div>
