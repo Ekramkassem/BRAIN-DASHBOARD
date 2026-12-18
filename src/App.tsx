@@ -274,22 +274,37 @@ function DashboardApp() {
           persistMutation(prev => prev.syncMeta.gatewayConnected ? {...prev, syncMeta: {...prev.syncMeta, gatewayConnected: false}} : prev);
           return;
         }
-        const [scan, git] = await Promise.all([client.scanner.scanRoot(health.projectRoot), client.git.getLatestCheckpoint(health.projectRoot)]);
-        if (stopped || !scan.verified) return;
+        const [scan, git, liveAgents] = await Promise.all([
+          client.scanner.scanRoot(health.projectRoot),
+          client.git.getLatestCheckpoint(health.projectRoot),
+          client.agents.pollAgentStatuses()
+        ]);
+        if (stopped || (!scan.verified && !liveAgents.verified)) return;
         const now = new Date().toISOString();
         persistMutation(prev => {
-          const merged = mergeScannedFilesIntoRegistry(prev.files, scan.discoveredFiles.map(f => ({
-            relativePath: f.relativePath, name: f.name, sizeBytes: f.sizeBytes ?? 0,
-            lastModified: f.lastModified ?? now
-          })), health.projectRoot!, now, 'windows_gateway');
+          const mergedFiles = scan.verified
+            ? mergeScannedFilesIntoRegistry(prev.files, scan.discoveredFiles.map(f => ({
+                relativePath: f.relativePath, name: f.name, sizeBytes: f.sizeBytes ?? 0,
+                lastModified: f.lastModified ?? now
+              })), health.projectRoot!, now, 'windows_gateway').files
+            : prev.files;
+          const updatedAgents = liveAgents.verified
+            ? prev.agents.map(agent => {
+                const live = liveAgents.agents.find(item => item.id === agent.id);
+                return live ? { ...agent, connectionStatus: live.connectionStatus, lastActivity: live.lastActivity } : agent;
+              })
+            : prev.agents;
           return {
-            ...prev, projectRoot: health.projectRoot!, files: merged.files,
-            syncMeta: {...prev.syncMeta, gatewayConnected: true, gatewayUrl: window.location.origin,
+            ...prev,
+            projectRoot: scan.verified ? health.projectRoot! : prev.projectRoot,
+            files: mergedFiles,
+            agents: updatedAgents,
+            syncMeta: scan.verified ? {...prev.syncMeta, gatewayConnected: true, gatewayUrl: window.location.origin,
               scanSource: 'windows_gateway', lastLocalScanAt: now,
               lastGitCheckpoint: git.verified && git.commitHash ? {
                 label: git.commitMessage || git.branch || 'HEAD', commitHash: git.commitHash,
                 recordedAt: now, verificationStatus: 'verified'
-              } : prev.syncMeta.lastGitCheckpoint}
+              } : prev.syncMeta.lastGitCheckpoint} : prev.syncMeta
           };
         });
       } finally { busy = false; }
