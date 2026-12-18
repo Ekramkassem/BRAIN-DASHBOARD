@@ -452,7 +452,22 @@ export function createLocalDashboardClient(baseUrl: string): LiveGatewayClient {
     },
     agents: {
       contractName: 'AgentStatusAdapter',
-      async pollAgentStatuses() { return { verified: false, agents: [], error: 'Live agent status feed not connected.' }; }
+      async pollAgentStatuses() {
+        try {
+          const r = await get<{ ok: boolean; agents: { id: string; status: string; lastSeenUtc?: string | null }[] }>('/api/agents');
+          if (!r.ok) throw new Error('Live agent status request failed');
+          return {
+            verified: true,
+            agents: r.agents.map(agent => ({
+              id: agent.id,
+              connectionStatus: agent.status === 'connected' ? 'connected' : agent.status === 'offline' ? 'offline' : 'unverified',
+              lastActivity: agent.lastSeenUtc || undefined
+            }))
+          };
+        } catch (err) {
+          return { verified: false, agents: [], error: message(err) };
+        }
+      }
     },
     cloud: {
       contractName: 'CloudSyncGatewayAdapter',
