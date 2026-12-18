@@ -274,12 +274,13 @@ function DashboardApp() {
           persistMutation(prev => prev.syncMeta.gatewayConnected ? {...prev, syncMeta: {...prev.syncMeta, gatewayConnected: false}} : prev);
           return;
         }
-        const [scan, git, liveAgents] = await Promise.all([
+        const [scan, git, liveAgents, testReceipts] = await Promise.all([
           client.scanner.scanRoot(health.projectRoot),
           client.git.getLatestCheckpoint(health.projectRoot),
-          client.agents.pollAgentStatuses()
+          client.agents.pollAgentStatuses(),
+          client.tests.fetchVerifiedTestRuns(health.projectRoot)
         ]);
-        if (stopped || (!scan.verified && !liveAgents.verified)) return;
+        if (stopped || (!scan.verified && !liveAgents.verified && !testReceipts.verified)) return;
         const now = new Date().toISOString();
         persistMutation(prev => {
           const mergedFiles = scan.verified
@@ -294,11 +295,15 @@ function DashboardApp() {
                 return live ? { ...agent, connectionStatus: live.connectionStatus, lastActivity: live.lastActivity } : agent;
               })
             : prev.agents;
+          const updatedTests = testReceipts.verified
+            ? [...prev.tests.filter(existing => !testReceipts.runs.some(run => run.id === existing.id)), ...testReceipts.runs]
+            : prev.tests;
           return {
             ...prev,
             projectRoot: scan.verified ? health.projectRoot! : prev.projectRoot,
             files: mergedFiles,
             agents: updatedAgents,
+            tests: updatedTests,
             syncMeta: scan.verified ? {...prev.syncMeta, gatewayConnected: true, gatewayUrl: window.location.origin,
               scanSource: 'windows_gateway', lastLocalScanAt: now,
               lastGitCheckpoint: git.verified && git.commitHash ? {
