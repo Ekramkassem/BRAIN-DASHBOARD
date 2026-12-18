@@ -448,7 +448,14 @@ export function createLocalDashboardClient(baseUrl: string): LiveGatewayClient {
     },
     tests: {
       contractName: 'TestExecutionAdapter',
-      async fetchVerifiedTestRuns() { return { verified: false, runs: [], error: 'Execution receipts not connected; discovered tests are not executed tests.' }; }
+      async fetchVerifiedTestRuns() {
+        try {
+          const r = await get<{ ok: boolean; verified: boolean; runs: TestRun[]; error?: string }>('/api/test-receipts');
+          return { verified: r.ok === true && r.verified === true, runs: Array.isArray(r.runs) ? r.runs : [], error: r.error };
+        } catch (err) {
+          return { verified: false, runs: [], error: message(err) };
+        }
+      }
     },
     agents: {
       contractName: 'AgentStatusAdapter',
