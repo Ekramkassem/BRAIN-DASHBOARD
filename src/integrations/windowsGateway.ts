@@ -217,6 +217,10 @@ async function fetchGatewayJson<T>(url: string, timeoutMs = 4500): Promise<T> {
 
 export function createHttpGatewayClient(rawBaseUrl: string): LiveGatewayClient {
   const baseUrl = rawBaseUrl.trim().replace(/\/+$/, '');
+  if (typeof window !== 'undefined' && ['127.0.0.1', 'localhost'].includes(window.location.hostname)
+      && window.location.port === '4197' && (baseUrl === window.location.origin || baseUrl === 'http://127.0.0.1:4190' || baseUrl === 'http://127.0.0.1:4197')) {
+    return createLocalDashboardClient(window.location.origin);
+  }
 
   return {
     baseUrl,
@@ -368,3 +372,96 @@ export function createHttpGatewayClient(rawBaseUrl: string): LiveGatewayClient {
   };
 }
 
+
+/** Adapt the existing loopback dashboard API without exposing project files to a new server. */
+export function createLocalDashboardClient(baseUrl: string): LiveGatewayClient {
+  type LocalFile = { path: string; name: string; size: number; modifiedAt: string; extension: string; category: string; verified: boolean };
+  const client = createDisconnectedGatewayClient();
+  const get = <T,>(path: string) => fetchGatewayJson<T>(baseUrl + path, 15000);
+  const message = (err: unknown) => err instanceof Error ? err.message : String(err);
+  const health = () => get<{ ok: boolean; service: string; version: number; projectRoot: string }>('/api/health');
+  const list = () => get<{ ok: boolean; files: LocalFile[]; truncated: boolean }>('/api/files');
+  const relative = async (fullPath: string) => {
+    const h = await health();
+    if (!h.ok || !h.projectRoot) throw new Error('Local project root unavailable');
+    const root = h.projectRoot.replace(/\\/g, '/').replace(/\/+$/, '');
+    const target = fullPath.replace(/\\/g, '/');
+    if (!target.toLowerCase().startsWith(root.toLowerCase() + '/')) throw new Error('File outside the BRAIN project');
+    return target.slice(root.length + 1);
+  };
+  return {
+    ...client, baseUrl,
+    async checkHealth() {
+      try {
+        const h = await health();
+        return { reachable: h.ok === true && h.service === 'brain-dashboard-local', service: h.service, version: String(h.version), projectRoot: h.projectRoot };
+      } catch (err) { return { reachable: false, error: message(err) }; }
+    },
+    async readPreview(fullPath) {
+      try {
+        const path = await relative(fullPath);
+        const r = await get<{ ok: boolean; content: string }>('/api/files/content?path=' + encodeURIComponent(path));
+        return { verified: r.ok === true, content: r.content };
+      } catch (err) { return { verified: false, error: message(err) }; }
+    },
+    scanner: {
+      contractName: 'LocalProjectScannerAdapter',
+      async scanRoot(rootPath) {
+        try {
+          const h = await health();
+          if (!h.ok || h.projectRoot.replace(/\\/g, '/').toLowerCase() !== rootPath.replace(/\\/g, '/').toLowerCase()) throw new Error('Project root mismatch');
+          const r = await list();
+          if (!r.ok) throw new Error('Project scan failed');
+          const discoveredFiles: ProjectFile[] = r.files.filter(f => f.verified).map(f => ({
+            id: 'local-' + encodeURIComponent(f.path), name: f.name, relativePath: f.path,
+            fullPath: h.projectRoot.replace(/[\\/]+$/, '') + '\\' + f.path.replace(/\//g, '\\'),
+            folder: f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/')) : 'root',
+            fileType: f.extension.replace(/^\./, ''), descriptionAr: f.category,
+            relatedTaskIds: [], sizeBytes: f.size, lastModified: f.modifiedAt,
+            verificationState: 'verified_by_gateway', lastScanned: new Date().toISOString()
+          }));
+          return { verified: true, discoveredFiles };
+        } catch (err) { return { verified: false, discoveredFiles: [], error: message(err) }; }
+      }
+    },
+    git: {
+      contractName: 'GitStatusAdapter',
+      async getLatestCheckpoint() {
+        try {
+          const r = await get<{ ok: boolean; git: { available: boolean; branch?: string; head?: { hash: string; subject: string }; changedFiles: { path: string; status: string }[]; error?: string } }>('/api/git');
+          const g = r.git;
+          return { verified: r.ok && g.available, branch: g.branch, commitHash: g.head?.hash, commitMessage: g.head?.subject, dirtyFiles: g.changedFiles.map(f => f.status + ' ' + f.path), error: g.error };
+        } catch (err) { return { verified: false, error: message(err) }; }
+      }
+    },
+    files: {
+      contractName: 'FileMetadataReaderAdapter',
+      async readMetadata(fullPath) {
+        try {
+          const path = await relative(fullPath);
+          const r = await list();
+          const f = r.files.find(f => f.path.toLowerCase() === path.toLowerCase());
+          // Absence from an allowlisted/capped inventory is not proof of absence on disk.
+          return f ? { verified: f.verified, exists: true, sizeBytes: f.size, lastModified: f.modifiedAt } : { verified: false, exists: false, error: 'Not present in the allowlisted inventory' };
+        } catch (err) { return { verified: false, exists: false, error: message(err) }; }
+      }
+    },
+    tests: {
+      contractName: 'TestExecutionAdapter',
+      async fetchVerifiedTestRuns() { return { verified: false, runs: [], error: 'Execution receipts not connected; discovered tests are not executed tests.' }; }
+    },
+    agents: {
+      contractName: 'AgentStatusAdapter',
+      async pollAgentStatuses() { return { verified: false, agents: [], error: 'Live agent status feed not connected.' }; }
+    },
+    cloud: {
+      contractName: 'CloudSyncGatewayAdapter',
+      async getEndpointHealth() {
+        try {
+          const r = await get<{ ok: boolean; sync: { configured: boolean; status: string } }>('/api/sync/status');
+          return { configured: r.sync.configured, reachable: r.ok && r.sync.configured, error: r.sync.configured ? undefined : 'Cloud sync not configured' };
+        } catch (err) { return { configured: false, reachable: false, error: message(err) }; }
+      }
+    }
+  };
+}
