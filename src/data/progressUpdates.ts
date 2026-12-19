@@ -52,7 +52,7 @@ export function applyChartInteractionProgress(data: ProjectData): ProjectData {
       'Collect repeatable WebView2 pan/zoom frame-time samples (p50/p95), dataset/session identity, enabled layers, and selected interaction mode. Do not change chart behavior unless a reproducible regression is found.',
     status: 'todo',
     priority: 'medium',
-    sprintId: 'sprint-h2-prep',
+    sprintId: 'sprint-chart-perf-followup-20261226',
     createdAt: RECORDED_AT,
     updatedAt: RECORDED_AT,
     dueDate: '2026-12-26',
@@ -167,6 +167,18 @@ export function applyChartInteractionProgress(data: ProjectData): ProjectData {
       : phase,
   );
 
+  const followUpSprint = {
+    id: 'sprint-chart-perf-followup-20261226',
+    name: 'Chart Performance Follow-up',
+    goalAr: 'قياس ومراقبة سلاسة السحب والتكبير على بيانات تاريخية ممثلة داخل WebView2.',
+    goalEn: 'Capture repeatable WebView2 pan/zoom frame-time samples on representative historical data.',
+    status: 'planned' as const,
+    startDate: '2026-12-20',
+    endDate: '2026-12-26',
+    createdAt: RECORDED_AT,
+    updatedAt: RECORDED_AT,
+  };
+  const sprintExists = data.sprints.some((sprint) => sprint.id === followUpSprint.id);
   const newTask = !updatedTasks.some((task) => task.id === followUpId);
   const newTests = tests.filter((test) => !data.tests.some((existing) => existing.id === test.id));
   const activity = {
@@ -182,6 +194,7 @@ export function applyChartInteractionProgress(data: ProjectData): ProjectData {
   return {
     ...data,
     tasks: newTask ? [followUp, ...updatedTasks] : updatedTasks,
+    sprints: sprintExists ? data.sprints : [followUpSprint, ...data.sprints],
     phases: phaseUpdated,
     tests: [...newTests, ...data.tests],
     decisions: decisionExists
