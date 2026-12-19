@@ -8,8 +8,6 @@ const NOTE_ID = 'note-chart-interaction-render-mode-20261219';
  * It runs for both first-time seed data and existing local workspaces.
  */
 export function applyChartInteractionProgress(data: ProjectData): ProjectData {
-  if (data.notes.some((note) => note.id === NOTE_ID)) return data;
-
   const chartTask: Task | undefined = data.tasks.find((task) => task.id === 'task-chart-perf-audit');
   const updatedTasks = chartTask
     ? data.tasks.map((task) =>
@@ -161,6 +159,7 @@ export function applyChartInteractionProgress(data: ProjectData): ProjectData {
 
   const decisionId = 'decision-chart-interaction-render-modes-20261219';
   const decisionExists = data.decisions.some((decision) => decision.id === decisionId);
+  const noteExists = data.notes.some((existing) => existing.id === NOTE_ID);
   const note = {
     id: NOTE_ID,
     title: 'Chart interaction rendering fix — 2026-12-19',
@@ -240,7 +239,7 @@ export function applyChartInteractionProgress(data: ProjectData): ProjectData {
           },
           ...data.decisions,
         ],
-    notes: [note, ...data.notes],
+    notes: noteExists ? data.notes : [note, ...data.notes],
     activities: data.activities.some((item) => item.id === activity.id)
       ? data.activities
       : [activity, ...data.activities],
@@ -249,7 +248,7 @@ export function applyChartInteractionProgress(data: ProjectData): ProjectData {
       ...(newTask ? [{ id: 'sq-chart-progress-task', entityType: 'task' as const, entityId: followUpId, operation: 'upsert' as const, queuedAt: RECORDED_AT, retries: 0 }] : []),
       ...newTests.map((test) => ({ id: `sq-${test.id}`, entityType: 'test' as const, entityId: test.id, operation: 'upsert' as const, queuedAt: RECORDED_AT, retries: 0 })),
       ...(!decisionExists ? [{ id: 'sq-chart-progress-decision', entityType: 'decision' as const, entityId: decisionId, operation: 'upsert' as const, queuedAt: RECORDED_AT, retries: 0 }] : []),
-      { id: 'sq-chart-progress-note', entityType: 'note' as const, entityId: NOTE_ID, operation: 'upsert' as const, queuedAt: RECORDED_AT, retries: 0 },
+      ...(!noteExists ? [{ id: 'sq-chart-progress-note', entityType: 'note' as const, entityId: NOTE_ID, operation: 'upsert' as const, queuedAt: RECORDED_AT, retries: 0 }] : []),
     ],
   };
 }
