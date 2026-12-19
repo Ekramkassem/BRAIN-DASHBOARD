@@ -69,3 +69,15 @@ The first in-place standalone-host build encountered a file lock because the run
 - `app/index.html`
 - `test/chart-pan-rendering.test.cjs`
 - Related regression coverage: `test/chart-zoom-navigation.test.cjs`, `test/chart-mtf-disabled.test.cjs`, `test/chart-mtf-saved-preferences.test.cjs`
+
+
+## Project dashboard integration
+
+The BRAIN-DASHBOARD repository now records this work in its project workspace. An idempotent startup migration applies to both existing IndexedDB workspaces and fresh seed data. It marks the chart diagnosis and repair tasks complete, records the regression/build results and engineering decision, adds an activity entry, and creates a separate planned Chart Performance Follow-up sprint with a p50/p95 measurement task.
+
+Dashboard validation on a clean temporary clone:
+- `npm run lint` — passed (`tsc --noEmit`).
+- `npm run build` — passed; 1,711 modules transformed.
+- Vite emitted advisory warnings about `__dirname` in the config and the large JavaScript chunk; neither prevented the build.
+
+The dashboard repo's `main` branch contains the changes. No GitHub Actions workflow runs were configured for these commits, and this records a repository update, not a claim that a hosted deployment was published.
