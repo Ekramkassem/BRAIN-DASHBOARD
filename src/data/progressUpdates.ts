@@ -245,6 +245,8 @@ export function applyChartInteractionProgress(data: ProjectData): ProjectData {
       : [activity, ...data.activities],
     syncQueue: [
       ...data.syncQueue,
+      ...(chartTask && !noteExists ? [{ id: 'sq-chart-progress-completed-task', entityType: 'task' as const, entityId: chartTask.id, operation: 'upsert' as const, queuedAt: RECORDED_AT, retries: 0 }] : []),
+      ...(!sprintExists ? [{ id: 'sq-chart-progress-followup-sprint', entityType: 'sprint' as const, entityId: followUpSprint.id, operation: 'upsert' as const, queuedAt: RECORDED_AT, retries: 0 }] : []),
       ...(newTask ? [{ id: 'sq-chart-progress-task', entityType: 'task' as const, entityId: followUpId, operation: 'upsert' as const, queuedAt: RECORDED_AT, retries: 0 }] : []),
       ...newTests.map((test) => ({ id: `sq-${test.id}`, entityType: 'test' as const, entityId: test.id, operation: 'upsert' as const, queuedAt: RECORDED_AT, retries: 0 })),
       ...(!decisionExists ? [{ id: 'sq-chart-progress-decision', entityType: 'decision' as const, entityId: decisionId, operation: 'upsert' as const, queuedAt: RECORDED_AT, retries: 0 }] : []),
