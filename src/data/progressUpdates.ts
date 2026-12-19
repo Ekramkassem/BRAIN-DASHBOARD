@@ -131,6 +131,32 @@ export function applyChartInteractionProgress(data: ProjectData): ProjectData {
       isHistorical: false,
       notes: 'Both Release builds passed with 0 warnings and 0 errors using isolated temporary output directories to avoid locking the running worker/app binaries.',
     },
+    {
+      id: 'test-dashboard-types-20261219',
+      name: 'Dashboard TypeScript validation',
+      component: 'BRAIN-DASHBOARD React app',
+      category: 'build',
+      lastExecution: RECORDED_AT,
+      status: 'passed',
+      passedCount: 1,
+      failedCount: 0,
+      evidencePath: 'src/App.tsx; src/data/progressUpdates.ts',
+      isHistorical: false,
+      notes: 'npm run lint (tsc --noEmit) passed after fixing literal test-status typing.',
+    },
+    {
+      id: 'test-dashboard-production-build-20261219',
+      name: 'Dashboard production build',
+      component: 'BRAIN-DASHBOARD React app',
+      category: 'build',
+      lastExecution: RECORDED_AT,
+      status: 'passed',
+      passedCount: 1,
+      failedCount: 0,
+      evidencePath: 'vite.config.ts; src/App.tsx',
+      isHistorical: false,
+      notes: 'npm run build passed: 1,711 modules transformed. Vite emitted existing configLoader and large-chunk advisory warnings only.',
+    },
   ];
 
   const decisionId = 'decision-chart-interaction-render-modes-20261219';
