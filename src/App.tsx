@@ -18,7 +18,7 @@ import type {
   TestRun,
 } from './types/project';
 import { createInitialSeedData } from './data/seedData';
-import { applyChartInteractionProgress } from './data/progressUpdates';
+import { applyReleaseProgress } from './data/releaseProgress';
 import {
   clearProjectDataIDB,
   getSavedAutoSyncEnabled,
@@ -166,11 +166,11 @@ function DashboardApp() {
     loadProjectDataFromIDB().then((saved) => {
       if (!mounted) return;
       if (saved) {
-        const migrated = applyChartInteractionProgress(saved);
+        const migrated = applyReleaseProgress(saved);
         setData(migrated);
         if (migrated !== saved) void saveProjectDataToIDB(migrated);
       } else {
-        const seed = applyChartInteractionProgress(createInitialSeedData());
+        const seed = applyReleaseProgress(createInitialSeedData());
         setData(seed);
         void saveProjectDataToIDB(seed);
       }

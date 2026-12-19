@@ -46,6 +46,7 @@ import {
   t,
 } from '../i18n/translations';
 import { PriorityTag, TaskStatusTag, VerificationTag } from './StatusTag';
+import { ReleaseReadiness } from './ReleaseReadiness';
 
 interface OverviewPageProps {
   lang: Language;
@@ -198,6 +199,7 @@ export function OverviewPage({
 
   return (
     <div className="space-y-4">
+      <ReleaseReadiness lang={lang} data={data} onNavigate={onNavigate} onEditTask={onEditTask} />
       {/* Compact Pastel KPI Summary Cards Row */}
       <section aria-label={t(lang, 'ملخص المشروع', 'Project Summary Metrics')}>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2.5">
@@ -374,8 +376,8 @@ export function OverviewPage({
                   : data.syncMeta.lastGitCheckpoint?.label ?? t(lang, 'غير متحقق', 'Unverified')}
               </div>
               <div className="text-[10px] font-medium text-amber-700 mt-1 truncate">
-                {data.syncMeta.gatewayConnected
-                  ? t(lang, 'متحقق عبر Git', 'Verified via Git')
+                {data.syncMeta.lastGitCheckpoint?.verificationStatus === 'verified'
+                  ? t(lang, 'لقطة مسجّلة، مش قراءة حيّة', 'Recorded snapshot, not live')
                   : t(lang, 'بانتظار فحص Git المحلي', 'Awaiting local Git scan')}
               </div>
             </div>
@@ -581,11 +583,7 @@ export function OverviewPage({
                   {t(lang, 'ما يُعمل عليه حالياً:', 'Currently in progress:')}
                 </div>
                 <p className="text-[11.5px] text-emerald-900/90">
-                  {t(
-                    lang,
-                    'التركيز الأساسي على تحسين أداء الشارت في app/chart.js داخل WebView2 دون حذف أي مؤشرات، والتحقق من تطابق كاش Backtest.',
-                    'Primary focus on app/chart.js pan/zoom performance inside WebView2 without removing indicators, plus Backtest Result Cache verification.',
-                  )}
+                  {nextRecommended}
                 </p>
               </div>
             </div>
