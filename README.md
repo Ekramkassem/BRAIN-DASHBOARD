@@ -39,3 +39,8 @@ npx --yes tsx --test firestore.rules.test.ts
 npm run lint
 npm run build
 ```
+
+## Latest Progress Record
+
+- [Chart interaction rendering fix — 2026-12-19](docs/CHART-INTERACTION-RENDER-MODE-2026-12-19.md): root cause, implementation, verification evidence, owner acceptance, and follow-up.
+- The dashboard applies this progress migration to existing IndexedDB workspaces as well as fresh seed data. It records the completed chart task, regression/build results, engineering decision, activity entry, and a follow-up performance-monitoring task in the active H2-Prep sprint.
