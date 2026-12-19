@@ -27,9 +27,9 @@ export function applyChartInteractionProgress(data: ProjectData): ProjectData {
                 'Owner confirmed the chart issue is resolved. Automated evidence: node --test test/*.test.cjs (171/171); npm run lint; npm run build; both C# Release projects built to isolated temporary output directories with 0 warnings/errors; live local HTTP check on port 4196 served updated HTML/JS.',
               nextAction: 'Keep the pan/zoom regression test in the full suite and monitor real WebView2 navigation with historical data.',
               testResults: [
-                { name: 'Full JavaScript regression suite (171 tests)', status: 'passed', isHistorical: false },
-                { name: 'Chart navigation/rendering/MTF targeted suite (17 tests)', status: 'passed', isHistorical: false },
-                { name: 'Owner acceptance in running BRAIN Studio', status: 'passed', isHistorical: false },
+                { name: 'Full JavaScript regression suite (171 tests)', status: 'passed' as const, isHistorical: false },
+                { name: 'Chart navigation/rendering/MTF targeted suite (17 tests)', status: 'passed' as const, isHistorical: false },
+                { name: 'Owner acceptance in running BRAIN Studio', status: 'passed' as const, isHistorical: false },
               ],
               subtasks: task.subtasks.map((subtask) => ({
                 ...subtask,
